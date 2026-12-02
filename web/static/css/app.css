@@ -1,0 +1,19 @@
+:root { --mkt: #1f3a5f; --mkt-2: #2d5b8c; }
+.bg-mkt { background: linear-gradient(90deg, var(--mkt), var(--mkt-2)); }
+body { background: #f5f7fb; }
+.card { border-radius: .75rem; }
+.tarjeta { transition: transform .12s ease, box-shadow .12s ease; border: 1px solid #e6e9ef; overflow: hidden; }
+.tarjeta:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1.25rem rgba(31,58,95,.12); }
+.tarjeta .card-img-top { aspect-ratio: 1/1; object-fit: cover; background: #eef2f7; }
+.titulo-tarjeta { font-size: .92rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.3rem; }
+.galeria #img-principal { width: 100%; aspect-ratio: 1/1; object-fit: cover; }
+.miniatura { width: 80px; height: 80px; object-fit: cover; cursor: pointer; opacity: .65; }
+.miniatura.activa, .miniatura:hover { opacity: 1; outline: 2px solid var(--mkt-2); }
+.kpi { border-left: 4px solid var(--mkt-2); }
+.kpi:hover { background: #fff; box-shadow: 0 .25rem .75rem rgba(0,0,0,.06); }
+.procesos code { font-size: .95em; }
+.progreso-pedido { display: flex; gap: .5rem; }
+.progreso-pedido .paso { flex: 1; text-align: center; padding: .5rem; border-radius: .5rem; background: #e9ecef; color: #6c757d; font-size: .85rem; }
+.progreso-pedido .paso span { display: inline-block; width: 1.5rem; height: 1.5rem; line-height: 1.5rem; border-radius: 50%; background: #adb5bd; color: #fff; margin-right: .35rem; }
+.progreso-pedido .paso.hecho { background: #d1e7dd; color: #0f5132; font-weight: 600; }
+.progreso-pedido .paso.hecho span { background: #198754; }

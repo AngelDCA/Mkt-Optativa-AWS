@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% from "_macros.html" import status %}
+{% block title %}Arquitectura y conexiones{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-1"><i class="bi bi-diagram-3"></i> Arquitectura y conexiones</h1>
+<p class="text-muted">Estado en vivo de cada base de datos y servicio, y el inventario de tablas, llaves, índices, stored procedures y funciones Lambda.</p>
+
+<h2 class="h6 mt-4">1. Conexiones</h2>
+<div class="row g-3">
+  {% for c in conexiones %}
+  <div class="col-md-4"><div class="card h-100 border-{{ 'success' if c.ok else 'danger' }}"><div class="card-body small">
+    <div class="fw-semibold"><i class="bi bi-{{ 'check-circle-fill text-success' if c.ok else 'x-circle-fill text-danger' }}"></i> {{ c.name }} <span class="badge text-bg-light">{{ c.tipo }}</span></div>
+    <div class="text-muted">{{ c.contiene }}</div><div class="text-break">{{ c.detalle }}</div>
+    {% if c.latencia_ms is not none %}<div>{{ c.latencia_ms }} ms</div>{% endif %}
+  </div></div></div>
+  {% endfor %}
+  <div class="col-md-4"><div class="card h-100 border-{{ 'success' if api and api.ok else 'secondary' }}"><div class="card-body small">
+    <div class="fw-semibold"><i class="bi bi-hdd-network"></i> API Gateway → Lambda <code>mkt-products-api</code></div>
+    {% if api %}<div>{{ cfg.api_gateway_url }}/products</div><div>{{ api.detalle }}{% if api.ms %} · {{ api.ms }} ms{% endif %}</div>
+    {% else %}<div class="text-muted">No configurado (MKT_API_GATEWAY_URL).</div>{% endif %}
+  </div></div></div>
+</div>
+
+<h2 class="h6 mt-4">2. Amazon DynamoDB — 4 tablas (catálogo)</h2>
+<div class="table-responsive"><table class="table table-sm">
+  <thead><tr><th>Tabla</th><th>Llave primaria</th><th>Índices secundarios</th><th>Capacidad</th></tr></thead>
+  {% for t in tablas_dynamo %}
+  <tr><td><code>{{ t.TableName }}</code></td><td>{% for k in t.KeySchema %}<code>{{ k.AttributeName }}</code> ({{ 'partición' if k.KeyType == 'HASH' else 'orden' }}) {% endfor %}</td>
+    <td>{% for gsi in t.get('GlobalSecondaryIndexes', []) %}<div>GSI <code>{{ gsi.IndexName }}</code>: {{ gsi.KeySchema|map(attribute='AttributeName')|join(' + ') }}</div>{% endfor %}
+        {% for lsi in t.get('LocalSecondaryIndexes', []) %}<div>LSI <code>{{ lsi.IndexName }}</code>: {{ lsi.KeySchema|map(attribute='AttributeName')|join(' + ') }}</div>{% endfor %}</td>
+    <td>On-demand</td></tr>
+  {% endfor %}
+</table></div>
+
+<h2 class="h6 mt-4">3. Amazon RDS for MySQL — 2 bases, 6 tablas</h2>
+<div class="table-responsive"><table class="table table-sm">
+  <thead><tr><th>Base</th><th>Tabla</th><th>PK</th><th>Llaves foráneas físicas</th></tr></thead>
+  {% for t in tablas_sql %}<tr><td><code>{{ t.base }}</code></td><td><code>{{ t.tabla }}</code></td><td><code>{{ t.pk }}</code></td><td>{{ t.fks|join(', ') or '—' }}</td></tr>{% endfor %}
+</table></div>
+<p class="small text-muted">Llaves foráneas <em>lógicas</em> (entre bases o hacia DynamoDB, validadas por la aplicación): <code>payments.order_id → orders</code>, <code>carts.user_id / orders.buyer_id / order_items.seller_id → users</code>, <code>cart_items.variant_id / order_items.variant_id → product_variants</code>, <code>products.seller_id → users</code>, <code>products.category_id → categories</code>, <code>reviews.user_id → users</code>.</p>
+
+<h2 class="h6 mt-4">4. Stored procedures {% if not usa_sp %}<span class="badge text-bg-warning">modo demo: SQLite no tiene SP; se muestra el catálogo esperado</span>{% endif %}</h2>
+<div class="table-responsive"><table class="table table-sm">
+  <thead><tr><th>Base</th><th>Procedimiento</th><th>{{ 'Creado' if usa_sp else 'Usado en' }}</th></tr></thead>
+  {% if sps %}{% for s in sps %}<tr><td><code>{{ s.base }}</code></td><td><code>{{ s.name }}</code></td><td>{{ s.creado }}</td></tr>{% endfor %}
+  {% else %}
+    {% for base, name, uso in [('mkt_operations','sp_add_to_cart','Agregar al carrito'),('mkt_operations','sp_create_order','Checkout'),('mkt_operations','sp_change_order_status','Cambiar estatus de pedido'),('mkt_users','sp_register_payment','Registrar cobro'),('mkt_users','sp_refund_payments','Cancelación / reembolso'),('mkt_users','sp_admin_summary','Panel de administración')] %}
+    <tr><td><code>{{ base }}</code></td><td><code>{{ name }}</code></td><td>{{ uso }}</td></tr>{% endfor %}
+  {% endif %}
+</table></div>
+
+<h2 class="h6 mt-4">5. Funciones AWS Lambda</h2>
+{% if lambdas %}
+<table class="table table-sm"><thead><tr><th>Función</th><th>Runtime</th><th>Memoria</th><th>Rol IAM</th></tr></thead>
+{% for l in lambdas %}{% if l.error %}<tr><td colspan="4" class="text-danger small">No se pudieron listar las funciones: {{ l.error }}</td></tr>{% else %}<tr><td><code>{{ l.name }}</code>{% if l.name == lambda_precios %} <span class="badge text-bg-success">usada por la web</span>{% endif %}</td><td>{{ l.runtime }}</td><td>{{ l.memoria }} MB</td><td>{{ l.role }}</td></tr>{% endif %}{% endfor %}
+</table>
+{% else %}
+<ul class="small"><li><code>mkt-products-api</code> — CRUD REST de productos detrás de API Gateway (GET/POST/PUT/DELETE /products).</li>
+<li><code>mkt-update-price</code> — actualiza el precio de una variante y recalcula <code>min_price</code>{% if lambda_precios %} (configurada: <code>{{ lambda_precios }}</code>){% else %} (no configurada en esta ejecución){% endif %}.</li></ul>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_macros.html" import status, siguiente %}
+{% block title %}Pedidos{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-3"><i class="bi bi-receipt"></i> Pedidos{% if ver_tecnico %} <span class="small text-muted">(MySQL · mkt_operations.orders)</span>{% endif %}</h1>
+<div class="btn-group btn-group-sm mb-3 flex-wrap">
+  <a class="btn btn-outline-primary {{ 'active' if not request.args.get('status') }}" href="{{ url_for('admin.pedidos') }}">Todos</a>
+  {% for s in lista_estatus %}<a class="btn btn-outline-primary {{ 'active' if request.args.get('status') == s }}" href="{{ url_for('admin.pedidos', status=s) }}">{{ s|es }}</a>{% endfor %}
+</div>
+<div class="table-responsive"><table class="table table-hover align-middle">
+  <thead><tr><th>#</th><th>Fecha</th><th>Comprador</th><th>Estatus</th><th class="text-end">Total</th><th></th></tr></thead>
+  {% for p in pagina.items %}
+  <tr><td>{{ p.order_id }}</td><td class="small">{{ p.order_date|fecha }}</td><td>{{ p.buyer_name or p.buyer_id }}</td><td>{{ status(p.status) }}</td>
+    <td class="text-end">{{ p.total_amount|dinero }}</td><td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('pedidos.detalle', order_id=p.order_id) }}">Ver / cambiar estatus</a></td></tr>
+  {% else %}<tr><td colspan="6" class="text-muted">Sin pedidos.</td></tr>{% endfor %}
+</table></div>
+{{ siguiente(pagina.siguiente, 'admin.pedidos') }}
+{% endblock %}

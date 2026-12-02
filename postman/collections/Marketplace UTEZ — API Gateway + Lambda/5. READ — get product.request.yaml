@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{base}}/products/{{product_id}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const r = pm.response.json();
+      if (r.variants && r.variants.length) pm.collectionVariables.set('variant_id', r.variants[0].variant_id);
+    language: text/javascript
+order: 5000

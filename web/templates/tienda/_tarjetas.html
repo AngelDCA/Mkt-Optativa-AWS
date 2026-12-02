@@ -1,0 +1,16 @@
+{% from "_macros.html" import estrellas %}
+{% for p in productos %}
+<div class="col">
+  <a class="card h-100 tarjeta text-decoration-none text-body" href="{{ url_for('tienda.producto', product_id=p.product_id) }}">
+    <img src="{{ img_producto(p) }}" class="card-img-top" alt="{{ p.title }}" loading="lazy">
+    <div class="card-body p-2">
+      <div class="small text-muted">{{ p.brand }}</div>
+      <div class="titulo-tarjeta">{{ p.title }}</div>
+      <div class="fw-bold fs-5 mt-1">{% if p.min_price %}<span class="small fw-normal text-muted">desde</span> {{ p.min_price|dinero }}{% else %}<span class="text-muted small">Sin existencias</span>{% endif %}</div>
+      {% if p.review_count %}<div class="small">{{ estrellas(p.average_rating) }} <span class="text-muted">({{ p.review_count }})</span></div>{% endif %}
+      {% if p.status != 'ACTIVE' %}<span class="badge text-bg-secondary">{{ p.status|es }}</span>{% endif %}
+    </div>
+  </a>
+</div>
+{% endfor %}
+<template class="siguiente-cursor" data-cursor="{{ siguiente or '' }}"></template>

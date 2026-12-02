@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{base}}/products?limit=5"
+method: GET
+queryParams:
+  limit: "5"
+order: 1000

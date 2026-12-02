@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}Finalizar compra{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-3"><i class="bi bi-credit-card"></i> Finalizar compra</h1>
+<div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle"></i> <strong>Compra ficticia:</strong> se usa una pasarela de pago <em>simulada</em>. No escribas datos reales de tarjetas: la aplicación nunca los pide ni los guarda (PCI-DSS).</div>
+<form method="post" class="row g-4" id="form-checkout">
+  {{ csrf() }}
+  <div class="col-lg-7">
+    <div class="card"><div class="card-header fw-semibold">1. Dirección de envío</div><div class="card-body row g-2">
+      <div class="col-12"><label class="form-label">Calle y número</label><input class="form-control" name="calle" value="{{ datos.calle }}" required placeholder="Av. Universidad 1000"></div>
+      <div class="col-md-6"><label class="form-label">Colonia</label><input class="form-control" name="colonia" value="{{ datos.colonia }}" required></div>
+      <div class="col-md-4"><label class="form-label">Ciudad / Estado</label><input class="form-control" name="ciudad" value="{{ datos.ciudad }}" required placeholder="Emiliano Zapata, Mor."></div>
+      <div class="col-md-2"><label class="form-label">C.P.</label><input class="form-control" name="cp" value="{{ datos.cp }}" required pattern="[0-9]{5}" maxlength="5"></div>
+    </div></div>
+    <div class="card mt-3"><div class="card-header fw-semibold">2. Método de pago (simulado)</div><div class="card-body">
+      {% for m in metodos %}
+      <label class="form-check"><input class="form-check-input" type="radio" name="payment_method" value="{{ m }}" {{ 'checked' if datos.payment_method == m or (not datos.payment_method and loop.first) }}>
+        {{ {'CARD':'Tarjeta de crédito/débito (simulada)','TRANSFER':'Transferencia SPEI','PAYPAL':'PayPal','OXXO':'Pago en OXXO'}[m] }}</label>
+      {% endfor %}
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm"><div class="card-header fw-semibold">3. Resumen</div>
+      <ul class="list-group list-group-flush small">
+        {% for l in carrito.lineas %}<li class="list-group-item d-flex justify-content-between"><span>{{ l.quantity }} × {{ l.title }}<br><span class="text-muted">{{ l.attributes|attributes }}</span></span><span>{{ l.subtotal|dinero }}</span></li>{% endfor %}
+      </ul>
+      <div class="card-body">
+        <div class="d-flex justify-content-between fs-4 fw-bold"><span>Total</span><span>{{ carrito.total|dinero }}</span></div>
+        <button class="btn btn-success w-100 mt-3" id="btn-pagar"><i class="bi bi-lock"></i> Confirmar y pagar</button>
+        {% if ver_tecnico %}
+        <div class="small text-muted mt-3">
+          <i class="bi bi-database-gear"></i> Al confirmar, el servidor:
+          <ol class="mb-0 ps-3">
+            <li>reserva existencias en DynamoDB (transacción atómica),</li>
+            <li>crea el pedido con <code>sp_create_order</code> (MySQL · mkt_operations),</li>
+            <li>cobra con la pasarela simulada y lo registra con <code>sp_register_payment</code> (MySQL · mkt_users),</li>
+            <li>marca el pedido como pagado (PAID) con <code>sp_change_order_status</code>.</li>
+          </ol>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById('form-checkout').addEventListener('submit', () => {
+  const b = document.getElementById('btn-pagar'); b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Procesando pago…';
+});
+</script>{% endblock %}

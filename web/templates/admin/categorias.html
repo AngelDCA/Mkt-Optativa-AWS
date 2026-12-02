@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, status %}
+{% block title %}Categorías{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-3"><i class="bi bi-diagram-3"></i> Categorías{% if ver_tecnico %} <span class="small text-muted">(DynamoDB · categories · árbol con parent_category_id)</span>{% endif %}</h1>
+<div class="row g-4">
+  <div class="col-lg-7"><div class="table-responsive"><table class="table table-sm align-middle">
+    <thead><tr><th>Nombre</th><th>Slug</th><th>Estatus</th><th></th></tr></thead>
+    {% for c, nivel in categorias %}
+    <tr><td style="padding-left: {{ 0.5 + nivel * 1.25 }}rem">{{ '└ ' if nivel }}{{ c.name }}</td><td><code>{{ c.slug }}</code></td><td>{{ status(c.status) }}</td>
+      <td><button class="btn btn-sm btn-link editar-cat" data-id="{{ c.category_id }}" data-nombre="{{ c.name }}" data-slug="{{ c.slug }}" data-padre="{{ c.parent_category_id or '' }}" data-estatus="{{ c.status }}">Editar</button></td></tr>
+    {% endfor %}
+  </table></div></div>
+  <div class="col-lg-5"><form method="post" class="card card-body sticky-top" style="top:5rem" id="form-cat">{{ csrf() }}
+    <h2 class="h6" id="titulo-cat">Nueva categoría</h2>
+    <input type="hidden" name="category_id" value="">
+    <label class="form-label small">Nombre</label><input class="form-control mb-2" name="name" required>
+    <label class="form-label small">Slug <span class="text-muted">(único; vacío = automático)</span></label><input class="form-control mb-2" name="slug">
+    <label class="form-label small">Categoría padre</label>
+    <select class="form-select mb-2" name="parent_category_id"><option value="">(raíz)</option>{% for c, nivel in categorias %}<option value="{{ c.category_id }}">{{ '— ' * nivel }}{{ c.name }}</option>{% endfor %}</select>
+    <label class="form-label small">Estatus</label><select class="form-select mb-3" name="status"><option value="ACTIVE">Activo</option><option value="INACTIVE">Inactivo</option></select>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Guardar</button><button type="reset" class="btn btn-outline-secondary" onclick="document.getElementById('titulo-cat').textContent='Nueva categoría'">Limpiar</button></div>
+  </form></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+document.querySelectorAll('.editar-cat').forEach(b => b.addEventListener('click', () => {
+  const f = document.getElementById('form-cat');
+  f.category_id.value = b.dataset.id; f.elements['name'].value = b.dataset.nombre; f.slug.value = b.dataset.slug;
+  f.parent_category_id.value = b.dataset.padre; f.elements['status'].value = b.dataset.estatus;
+  document.getElementById('titulo-cat').textContent = 'Editar: ' + b.dataset.nombre;
+}));
+</script>{% endblock %}

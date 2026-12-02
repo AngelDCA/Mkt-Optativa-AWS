@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{base}}/products/{{product_id}}"
+method: DELETE
+order: 8000

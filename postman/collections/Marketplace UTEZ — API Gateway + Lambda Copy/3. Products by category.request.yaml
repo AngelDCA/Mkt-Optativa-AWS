@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{base}}/products?category=cat_laptops&limit=5"
+method: GET
+queryParams:
+  category: cat_laptops
+  limit: "5"
+order: 3000

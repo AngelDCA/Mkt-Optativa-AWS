@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, status, siguiente %}
+{% block title %}Usuarios{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-3"><i class="bi bi-people"></i> Usuarios{% if ver_tecnico %} <span class="small text-muted">(MySQL · mkt_users.users)</span>{% endif %}</h1>
+<form class="row g-2 mb-3">
+  <div class="col-md-5"><input class="form-control" name="q" value="{{ request.args.get('q','') }}" placeholder="Correo, nombre o apellido empieza con…"></div>
+  <div class="col-md-3"><select class="form-select" name="role"><option value="">Todos los roles</option>{% for r in roles %}<option value="{{ r }}" {{ 'selected' if request.args.get('role') == r }}>{{ r|es }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select class="form-select" name="status"><option value="">Cualquier estatus</option><option value="ACTIVE" {{ 'selected' if request.args.get('status') == 'ACTIVE' }}>Activo</option><option value="SUSPENDED" {{ 'selected' if request.args.get('status') == 'SUSPENDED' }}>Suspendido</option></select></div>
+  <div class="col-md-2"><button class="btn btn-primary w-100">Filtrar</button></div>
+</form>
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estatus</th><th>Registro</th><th>Cambiar</th></tr></thead>
+  {% for u in pagina.items %}
+  <tr><td>{{ u.user_id }}</td><td>{{ u.full_name }}</td><td>{{ u.email }}</td><td>{{ status(u.role) }}</td><td>{{ status(u.status) }}</td><td class="small">{{ u.created_at|fecha('%d/%m/%Y') }}</td>
+    <td><form method="post" action="{{ url_for('admin.usuario_actualizar', user_id=u.user_id) }}" class="d-flex gap-1">{{ csrf() }}
+      <select class="form-select form-select-sm" name="role">{% for r in roles %}<option value="{{ r }}" {{ 'selected' if u.role == r }}>{{ r|es }}</option>{% endfor %}</select>
+      <select class="form-select form-select-sm" name="status"><option value="ACTIVE" {{ 'selected' if u.status == 'ACTIVE' }}>Activo</option><option value="SUSPENDED" {{ 'selected' if u.status == 'SUSPENDED' }}>Suspendido</option></select>
+      <button class="btn btn-sm btn-outline-primary"><i class="bi bi-check2"></i></button></form></td></tr>
+  {% endfor %}
+</table></div>
+{{ siguiente(pagina.siguiente, 'admin.usuarios') }}
+{% endblock %}

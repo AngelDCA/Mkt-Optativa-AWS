@@ -1,0 +1,98 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, status %}
+{% block title %}{{ 'Alta de producto' if nuevo else 'Modificar producto' }}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0"><i class="bi bi-{{ 'plus-square' if nuevo else 'pencil-square' }}"></i> {{ 'Alta de producto' if nuevo else 'Modificar producto' }}</h1>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for(endpoint_lista) }}"><i class="bi bi-arrow-left"></i> Volver</a>
+</div>
+<form method="post" id="form-producto">
+  {{ csrf() }}
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card"><div class="card-body row g-3">
+        <div class="col-12"><label class="form-label">Título</label><input class="form-control" name="title" value="{{ p.title }}" required minlength="3" maxlength="150"></div>
+        <div class="col-md-6"><label class="form-label">Categoría</label>
+          <select class="form-select" name="category_id" required><option value="">Elige…</option>
+            {% for c, nivel in categorias %}<option value="{{ c.category_id }}" {{ 'selected' if p.category_id == c.category_id }}>{{ '— ' * nivel }}{{ c.name }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label">Marca</label><input class="form-control" name="brand" value="{{ p.brand }}" maxlength="80"></div>
+        {% if nuevo and vendedores %}
+        <div class="col-md-6"><label class="form-label">Vendedor (dueño de la publicación)</label>
+          <select class="form-select" name="seller_id" required>{% for v in vendedores %}<option value="{{ v.user_id }}" {{ 'selected' if vendedor_sel == v.user_id }}>{{ v.full_name }} · {{ v.email }}</option>{% endfor %}</select></div>
+        {% endif %}
+        <div class="col-md-6"><label class="form-label">Estatus</label>
+          <select class="form-select" name="status"><option value="ACTIVE" {{ 'selected' if p.status != 'INACTIVE' }}>Activo (visible)</option><option value="INACTIVE" {{ 'selected' if p.status == 'INACTIVE' }}>Inactivo (dado de baja)</option></select></div>
+        <div class="col-12"><label class="form-label">Descripción</label><textarea class="form-control" name="description" rows="3" maxlength="4000">{{ p.description }}</textarea></div>
+        <div class="col-md-6"><label class="form-label">Especificaciones <span class="text-muted small">(una por línea: <code>Nombre: valor</code>)</span></label>
+          <textarea class="form-control font-monospace small" name="specifications" rows="5" placeholder="Garantía: 12 meses&#10;Material: Aluminio">{% for k, v in p.specifications.items() %}{{ k }}: {{ v }}
+{% endfor %}</textarea></div>
+        <div class="col-md-6"><label class="form-label">URL de imagen <span class="text-muted small">(opcional, p. ej. un objeto de S3)</span></label>
+          <input class="form-control" name="image_url" value="{{ p.image_url }}" placeholder="https://mi-bucket.s3.amazonaws.com/foto.jpg">
+          <div class="form-text">Si la dejas vacía se genera una ilustración automática.</div>
+          {% if p.product_id %}<img src="{{ img_producto(p) }}" class="rounded border mt-2" width="120" height="120" alt="">{% endif %}</div>
+      </div></div>
+    </div>
+    {% if ver_tecnico %}    <div class="col-lg-4">
+      <div class="card small"><div class="card-body">
+        <div class="fw-semibold mb-1"><i class="bi bi-cloud"></i> ¿Dónde se guarda?</div>
+        <ul class="mb-0 ps-3">
+          <li>Producto → DynamoDB <code>products</code></li>
+          <li>Cada fila de abajo → DynamoDB <code>product_variants</code> (SKU único en todo el catálogo)</li>
+          <li>Cambiar un precio → función Lambda <code>{{ cfg.lambda_precios or 'mkt-update-price' }}</code>{% if not cfg.lambda_precios %} <span class="text-muted">(no configurada: se ejecuta localmente)</span>{% endif %}</li>
+        </ul>
+      </div></div>
+    </div>{% endif %}
+  </div>
+
+  <div class="card mt-3">
+    <div class="card-header d-flex justify-content-between align-items-center"><span class="fw-semibold">Presentaciones / variantes (precio y existencias)</span>
+      <button type="button" class="btn btn-sm btn-outline-success" id="agregar-variante"><i class="bi bi-plus"></i> Agregar variante</button></div>
+    <div class="table-responsive"><table class="table mb-0 align-middle" id="tabla-variantes">
+      <thead><tr><th>SKU</th><th style="width:9rem">Precio</th><th style="width:7rem">Existencias</th><th>Atributos <span class="small text-muted">(Talla=M; Color=Azul)</span></th><th style="width:9rem">Estatus</th></tr></thead>
+      <tbody>
+      {% for v in (p.variantes or [None]) %}
+        <tr>
+          <td><input type="hidden" name="v_id" value="{{ v.variant_id if v else '' }}">
+              <input class="form-control form-control-sm text-uppercase" name="v_sku" value="{{ v.sku if v else '' }}" {{ 'readonly' if v and v.variant_id }} placeholder="ROP-000123-1"></td>
+          <td><input class="form-control form-control-sm" name="v_precio" value="{{ v.price if v else '' }}" inputmode="decimal" placeholder="499.90"></td>
+          <td><input class="form-control form-control-sm" name="v_stock" type="number" min="0" value="{{ v.stock_quantity if v else 10 }}"></td>
+          <td><input class="form-control form-control-sm" name="v_atributos" value="{{ v.attributes.items()|map('join', '=')|join('; ') if v else '' }}"></td>
+          <td><select class="form-select form-select-sm" name="v_estatus"><option value="ACTIVE" {{ 'selected' if not v or v.status == 'ACTIVE' }}>Activo</option><option value="INACTIVE" {{ 'selected' if v and v.status == 'INACTIVE' }}>Inactivo</option></select></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  <div class="mt-3 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-save"></i> {{ 'Dar de alta' if nuevo else 'Guardar cambios' }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for(endpoint_lista) }}">Cancelar</a></div>
+</form>
+
+{% if not nuevo and p.variantes %}
+<div class="card mt-4 border-warning">
+  <div class="card-header bg-warning-subtle fw-semibold"><i class="bi bi-lightning-charge"></i> Actualización rápida de precio</div>
+  <div class="card-body">
+    <form method="post" class="row g-2 align-items-end" id="form-precio" action="">
+      {{ csrf() }}
+      <div class="col-md-6"><label class="form-label small">Variante</label>
+        <select class="form-select" id="sel-variante">{% for v in p.variantes %}<option value="{{ url_for(('admin.variante_precio' if usuario.role == 'ADMIN' else 'vendedor.price'), variant_id=v.variant_id) }}">{{ v.sku }} · {{ v.attributes|attributes }} · actual {{ v.price|dinero }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label small">Nuevo precio</label><input class="form-control" name="price" required inputmode="decimal"></div>
+      <div class="col-md-3"><button class="btn btn-warning w-100">Actualizar precio</button></div>
+    </form>
+    {% if ver_tecnico %}    <div class="small text-muted mt-2">
+      <i class="bi bi-lightning-charge-fill text-warning"></i> Este proceso se ejecuta a través de nuestra función <strong>AWS Lambda <code>{{ cfg.lambda_precios or 'mkt-update-price' }}</code></strong>:
+      los precios viven en DynamoDB (que no tiene stored procedures), así que la Lambda es el equivalente serverless de un SP: valida el precio,
+      actualiza <code>product_variants</code> y recalcula <code>products.min_price</code>.
+    </div>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById('agregar-variante').addEventListener('click', () => {
+  const tbody = document.querySelector('#tabla-variantes tbody');
+  const fila = tbody.rows[0].cloneNode(true);
+  fila.querySelectorAll('input').forEach(i => { i.value = i.name === 'v_stock' ? '10' : ''; i.readOnly = false; });
+  tbody.appendChild(fila);
+});
+const fp = document.getElementById('form-precio');
+if (fp) fp.addEventListener('submit', () => { fp.action = document.getElementById('sel-variante').value; });
+</script>{% endblock %}

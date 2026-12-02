@@ -1,0 +1,6 @@
+$kind: collection
+description: CRUD de productos (Lambda mkt-products-api) y actualización de precio (Lambda mkt-update-price). Cambia la variable {{base}} por la Invoke URL de tu API Gateway (sin / al final).
+variables:
+  base: https://w1dkwcgjpe.execute-api.us-east-1.amazonaws.com
+  product_id: PROD-00020
+  variant_id: ""

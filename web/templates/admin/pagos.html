@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "_macros.html" import status, siguiente %}
+{% block title %}Pagos{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-3"><i class="bi bi-cash-coin"></i> Pagos{% if ver_tecnico %} <span class="small text-muted">(MySQL · mkt_users.payments)</span>{% endif %}</h1>
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>ID</th><th>Pedido</th><th>Fecha</th><th>Método</th><th>Referencia</th><th>Estatus</th><th class="text-end">Monto</th></tr></thead>
+  {% for pg in pagina.items %}
+  <tr><td>{{ pg.payment_id }}</td><td><a href="{{ url_for('pedidos.detalle', order_id=pg.order_id) }}">#{{ pg.order_id }}</a></td><td class="small">{{ pg.payment_date|fecha }}</td>
+    <td>{{ pg.payment_method|es }}</td><td><code>{{ pg.transaction_reference }}</code></td><td>{{ status(pg.status) }}</td><td class="text-end">{{ pg.amount|dinero }}</td></tr>
+  {% else %}<tr><td colspan="7" class="text-muted">Sin pagos.</td></tr>{% endfor %}
+</table></div>
+{{ siguiente(pagina.siguiente, 'admin.pagos') }}
+{% endblock %}

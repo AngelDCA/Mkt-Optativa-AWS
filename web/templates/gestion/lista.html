@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, status, siguiente %}
+{% block title %}{{ title }}{% endblock %}
+{% set ep = 'admin' if admin else 'vendedor' %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div><h1 class="h4 mb-0"><i class="bi bi-boxes"></i> {{ title }}</h1>
+    <div class="small text-muted">{% if admin %}Todos los productos del catálogo ({{ total_productos()|miles }}), incluidos los dados de baja.{% else %}Tus publicaciones{% if ver_tecnico %} (índice <code>gsi_seller</code> de DynamoDB){% endif %}.{% endif %}</div></div>
+  <a class="btn btn-success" href="{{ url_for('admin.producto_nuevo' if admin else 'vendedor.nuevo') }}"><i class="bi bi-plus-lg"></i> Alta de producto</a>
+</div>
+{% if admin %}
+<form class="row g-2 mb-3">
+  <div class="col-md-5"><input class="form-control" name="q" value="{{ filtro.q or '' }}" placeholder="Título empieza con… (ej. laptop)"></div>
+  <div class="col-md-4"><select class="form-select" name="cat"><option value="">Todas las categorías</option>
+    {% for c, nivel in categorias %}<option value="{{ c.category_id }}" {{ 'selected' if filtro.category_id == c.category_id }}>{{ '— ' * nivel }}{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><button class="btn btn-primary w-100"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+{% endif %}
+<div class="table-responsive"><table class="table table-hover align-middle">
+  <thead><tr><th></th><th>Producto</th><th>Marca</th><th class="text-end">Desde</th><th>Estatus</th><th>Publicado</th><th class="text-end">Acciones</th></tr></thead>
+  {% for p in pagina.items %}
+  <tr>
+    <td><img src="{{ img_producto(p) }}" width="48" height="48" class="rounded" alt=""></td>
+    <td><a href="{{ url_for('tienda.producto', product_id=p.product_id) }}">{{ p.title }}</a>{% if admin %}<div class="small text-muted">{{ arbol.ruta_texto(p.category_id) }}</div>{% endif %}</td>
+    <td>{{ p.brand }}</td><td class="text-end">{{ p.min_price|dinero }}</td><td>{{ status(p.status) }}</td><td class="small">{{ p.created_at|fecha('%d/%m/%Y') }}</td>
+    <td class="text-end text-nowrap">
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for(ep ~ ('.producto_editar' if admin else '.editar'), product_id=p.product_id) }}" title="Modificar"><i class="bi bi-pencil"></i></a>
+      <form class="d-inline" method="post" action="{{ url_for(ep ~ ('.producto_estatus' if admin else '.status'), product_id=p.product_id) }}">{{ csrf() }}
+        {% if p.status == 'ACTIVE' %}<input type="hidden" name="status" value="INACTIVE"><button class="btn btn-sm btn-outline-secondary" title="Dar de baja (ocultar)"><i class="bi bi-eye-slash"></i></button>
+        {% else %}<input type="hidden" name="status" value="ACTIVE"><button class="btn btn-sm btn-outline-success" title="Reactivar"><i class="bi bi-eye"></i></button>{% endif %}
+      </form>
+      <form class="d-inline" method="post" action="{{ url_for(ep ~ ('.producto_eliminar' if admin else '.eliminar'), product_id=p.product_id) }}" onsubmit="return confirm('¿Eliminar DEFINITIVAMENTE «{{ p.title|e }}» con sus variantes y reseñas? Esta acción no se puede deshacer.')">{{ csrf() }}
+        <button class="btn btn-sm btn-outline-danger" title="Eliminar definitivamente"><i class="bi bi-trash"></i></button></form>
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="text-muted">No hay productos.</td></tr>
+  {% endfor %}
+</table></div>
+{{ siguiente(pagina.siguiente, 'admin.productos' if admin else 'vendedor.productos') }}
+<p class="small text-muted mt-3"><i class="bi bi-info-circle"></i> <strong>Baja</strong> (<i class="bi bi-eye-slash"></i>) = el producto pasa a Inactivo (INACTIVE) y deja de verse en la tienda, pero se conserva. <strong>Eliminar</strong> (<i class="bi bi-trash"></i>) = se borra de DynamoDB con sus variantes y reseñas; los pedidos históricos conservan su precio en MySQL.</p>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_macros.html" import status, siguiente %}
+{% block title %}Mis pedidos{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-3"><i class="bi bi-box-seam"></i> Mis pedidos</h1>
+{% if not pagina.items %}<div class="alert alert-light border">Aún no tienes pedidos.</div>{% else %}
+<div class="table-responsive"><table class="table table-hover align-middle">
+  <thead><tr><th>#</th><th>Fecha</th><th>Estatus</th><th class="text-end">Total</th><th>Envío a</th><th></th></tr></thead>
+  {% for p in pagina.items %}
+  <tr><td>{{ p.order_id }}</td><td>{{ p.order_date|fecha }}</td><td>{{ status(p.status) }}</td><td class="text-end">{{ p.total_amount|dinero }}</td>
+      <td class="small text-truncate" style="max-width:18rem">{{ p.shipping_address }}</td>
+      <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('pedidos.detalle', order_id=p.order_id) }}">Ver</a></td></tr>
+  {% endfor %}
+</table></div>
+{{ siguiente(pagina.siguiente, 'pedidos.mis_pedidos') }}
+{% endif %}
+{% endblock %}

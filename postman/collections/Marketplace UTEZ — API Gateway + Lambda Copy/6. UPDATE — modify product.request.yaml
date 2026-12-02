@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base}}/products/{{product_id}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "title": "maucito",
+      "brand": "GamerBrand"
+    }
+order: 6000

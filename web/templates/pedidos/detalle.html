@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, status %}
+{% block title %}Pedido #{{ p.order_id }}{% endblock %}
+{% block contenido %}
+{% if nuevo %}
+<div class="alert alert-success d-flex gap-3 align-items-center">
+  <i class="bi bi-check-circle-fill fs-1"></i>
+  <div><div class="h5 mb-0">¡Gracias por tu compra!</div>Tu pedido #{{ p.order_id }} fue pagado (pago simulado). Te avisaremos cuando se envíe.</div>
+</div>
+{% endif %}
+{% set pasos = ['PENDING','PAID','SHIPPED','DELIVERED'] %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">Pedido #{{ p.order_id }} {{ status(p.status) }}</h1>
+  <div class="d-flex gap-2">
+  {% for a in acciones %}
+    <form method="post" action="{{ url_for('pedidos.cambiar_estatus', order_id=p.order_id) }}" {% if a == 'CANCELLED' %}onsubmit="return confirm('¿Cancelar el pedido? Se reembolsará el pago.')"{% endif %}>
+      {{ csrf() }}<input type="hidden" name="status" value="{{ a }}">
+      <button class="btn btn-sm {{ 'btn-outline-danger' if a == 'CANCELLED' else 'btn-primary' }}">
+        {{ {'CANCELLED':'Cancelar pedido','DELIVERED':'Marcar como entregado','SHIPPED':'Marcar como enviado','PAID':'Marcar como pagado'}[a] }}</button>
+    </form>
+  {% endfor %}
+  </div>
+</div>
+{% if p.status != 'CANCELLED' %}
+<div class="progreso-pedido mb-4">{% for s in pasos %}<div class="paso {{ 'hecho' if pasos.index(p.status) >= loop.index0 }}"><span>{{ loop.index }}</span>{{ s|es }}</div>{% endfor %}</div>
+{% endif %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card"><div class="card-header fw-semibold">Artículos {% if ver_tecnico %}<span class="text-muted small">(tabla order_items · precio congelado al comprar)</span>{% endif %}</div>
+    <ul class="list-group list-group-flush">
+      {% for l in p.lineas %}
+      <li class="list-group-item d-flex gap-3 align-items-center">
+        {% if l.product_id %}<img src="{{ url_for('imagenes.producto', product_id=l.product_id, t=l.title) }}" width="56" height="56" class="rounded" alt="">{% endif %}
+        <div class="flex-grow-1">{% if l.product_id %}<a href="{{ url_for('tienda.producto', product_id=l.product_id) }}">{{ l.title }}</a>{% else %}{{ l.title }}{% endif %}
+          <div class="small text-muted">{{ l.attributes|attributes }} · SKU {{ l.sku }}</div></div>
+        <div class="text-end small">{{ l.quantity }} × {{ l.unit_price|dinero }}<div class="fw-bold">{{ l.subtotal|dinero }}</div></div>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="card-footer d-flex justify-content-between fw-bold fs-5"><span>Total</span><span>{{ p.total_amount|dinero }}</span></div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-body small">
+      <div class="fw-semibold">Fecha</div><div class="mb-2">{{ p.order_date|fecha }}</div>
+      {% if p.buyer_name %}<div class="fw-semibold">Comprador</div><div class="mb-2">{{ p.buyer_name }}</div>{% endif %}
+      <div class="fw-semibold">Envío a</div><div>{{ p.shipping_address }}</div>
+    </div></div>
+    {% if p.pagos %}
+    <div class="card"><div class="card-header fw-semibold small">Pagos{% if ver_tecnico %} (tabla payments · mkt_users){% endif %}</div>
+      <ul class="list-group list-group-flush small">{% for pg in p.pagos %}
+        <li class="list-group-item"><div class="d-flex justify-content-between"><span>{{ pg.payment_method|es }}</span>{{ status(pg.status) }}</div>
+          <div class="d-flex justify-content-between text-muted"><code>{{ pg.transaction_reference }}</code><span>{{ pg.amount|dinero }}</span></div></li>
+      {% endfor %}</ul></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

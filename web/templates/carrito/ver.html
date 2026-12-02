@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}Carrito{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-3"><i class="bi bi-cart3"></i> Tu carrito</h1>
+{% if not carrito.lineas %}
+  <div class="alert alert-light border">Tu carrito está vacío. <a href="{{ url_for('tienda.inicio') }}">Explora la tienda</a>.</div>
+{% else %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="list-group">
+    {% for l in carrito.lineas %}
+      <div class="list-group-item d-flex gap-3 align-items-center {{ 'opacity-50' if not l.disponible }}">
+        {% if l.product_id %}<img src="{{ url_for('imagenes.producto', product_id=l.product_id, t=l.title) }}" width="72" height="72" class="rounded" alt="">{% endif %}
+        <div class="flex-grow-1">
+          <a href="{{ url_for('tienda.producto', product_id=l.product_id) if l.product_id else '#' }}" class="fw-semibold">{{ l.title }}</a>
+          <div class="small text-muted">{{ l.attributes|attributes }} · SKU {{ l.sku }}</div>
+          {% if not l.disponible %}<div class="small text-danger">Ya no está disponible</div>
+          {% elif l.quantity > l.stock_disponible %}<div class="small text-danger">Solo quedan {{ l.stock_disponible }}</div>{% endif %}
+        </div>
+        <form method="post" action="{{ url_for('carrito.quantity', id_detalle=l.cart_item_id) }}" class="d-flex gap-1">
+          {{ csrf() }}<input type="number" name="quantity" value="{{ l.quantity }}" min="0" max="99" class="form-control form-control-sm" style="width:4.5rem" onchange="this.form.submit()">
+        </form>
+        <div class="text-end" style="min-width:7rem"><div class="fw-bold">{{ l.subtotal|dinero }}</div><div class="small text-muted">{{ l.unit_price|dinero }} c/u</div></div>
+        <form method="post" action="{{ url_for('carrito.quitar', id_detalle=l.cart_item_id) }}">{{ csrf() }}<button class="btn btn-sm btn-outline-danger" title="Quitar"><i class="bi bi-trash"></i></button></form>
+      </div>
+    {% endfor %}
+    </div>
+    {% if ver_tecnico %}<p class="small text-muted mt-2"><i class="bi bi-info-circle"></i> El carrito se guarda en MySQL (tablas <code>carts</code> y <code>cart_items</code>). Los precios y existencias se leen en vivo de DynamoDB (<code>product_variants</code>).</p>{% endif %}
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm"><div class="card-body">
+      <div class="d-flex justify-content-between"><span>Artículos</span><span>{{ carrito.num_articulos }}</span></div>
+      <div class="d-flex justify-content-between fs-4 fw-bold mt-2"><span>Total</span><span>{{ carrito.total|dinero }}</span></div>
+      <a class="btn btn-success w-100 mt-3 {{ 'disabled' if carrito.hay_problemas }}" href="{{ url_for('carrito.checkout') }}">Continuar con la compra</a>
+      {% if carrito.hay_problemas %}<div class="small text-danger mt-2">Corrige las líneas marcadas antes de pagar.</div>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

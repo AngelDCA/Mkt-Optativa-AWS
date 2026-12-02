@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_macros.html" import status %}
+{% block title %}Panel de administración{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-3"><i class="bi bi-speedometer2"></i> Panel de administración</h1>
+<div class="row g-3 mb-4">
+  {% set tarjetas = [
+    ('bi-box', 'Productos en catálogo', est.productos_aprox|miles, 'DynamoDB · productos', url_for('admin.productos')),
+    ('bi-people', 'Usuarios', est.usuarios_por_rol.values()|sum|miles, 'MySQL · usuarios', url_for('admin.usuarios')),
+    ('bi-receipt', 'Pedidos', est.pedidos_por_estatus.values()|sum|miles, 'MySQL · pedidos', url_for('admin.pedidos')),
+    ('bi-cash-coin', 'Ingresos aprobados', est.ingresos_aprobados|dinero, 'MySQL · pagos', url_for('admin.pagos')) ] %}
+  {% for icono, title, valor, origen, url in tarjetas %}
+  <div class="col-sm-6 col-xl-3"><a class="card kpi h-100 text-decoration-none text-body" href="{{ url }}"><div class="card-body">
+    <div class="text-muted small"><i class="bi {{ icono }}"></i> {{ title }}</div><div class="fs-3 fw-bold">{{ valor }}</div>{% if ver_tecnico %}<div class="small text-muted">{{ origen }}</div>{% endif %}
+  </div></a></div>
+  {% endfor %}
+</div>
+<div class="row g-3">
+  <div class="col-md-4"><div class="card h-100"><div class="card-header fw-semibold">Usuarios por rol</div><ul class="list-group list-group-flush">
+    {% for k, v in est.usuarios_por_rol.items() %}<li class="list-group-item d-flex justify-content-between">{{ status(k) }}<span>{{ v }}</span></li>{% endfor %}</ul></div></div>
+  <div class="col-md-4"><div class="card h-100"><div class="card-header fw-semibold">Pedidos por estatus</div><ul class="list-group list-group-flush">
+    {% for k, v in est.pedidos_por_estatus.items() %}<li class="list-group-item d-flex justify-content-between"><a href="{{ url_for('admin.pedidos', status=k) }}">{{ status(k) }}</a><span>{{ v }}</span></li>{% endfor %}</ul></div></div>
+  <div class="col-md-4"><div class="card h-100"><div class="card-header fw-semibold">Pagos por estatus</div><ul class="list-group list-group-flush">
+    {% for k, v in est.pagos_por_estatus.items() %}<li class="list-group-item d-flex justify-content-between">{{ status(k) }}<span>{{ v }}</span></li>{% endfor %}</ul></div></div>
+</div>
+<div class="row g-3 mt-1">
+  <div class="col-md-6"><a class="card card-body text-decoration-none" href="{{ url_for('admin.producto_nuevo') }}"><span><i class="bi bi-plus-square"></i> <strong>Alta de producto</strong> — publicar a nombre de un vendedor</span></a></div>
+  <div class="col-md-6"><a class="card card-body text-decoration-none" href="{{ url_for('admin.arquitectura') }}"><span><i class="bi bi-diagram-3"></i> <strong>Arquitectura y conexiones</strong> — tablas, SPs, Lambdas y estado de AWS</span></a></div>
+</div>
+{% endblock %}

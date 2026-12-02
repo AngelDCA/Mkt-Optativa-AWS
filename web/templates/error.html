@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}{{ title }}{% endblock %}
+{% block contenido %}
+<div class="text-center py-5">
+  <div class="display-1 text-muted">{{ codigo }}</div>
+  <h1 class="h3">{% if conexion and not ver_tecnico %}Servicio no disponible{% else %}{{ title }}{% endif %}</h1>
+  <p class="lead">{% if conexion and not ver_tecnico %}Estamos teniendo un problema técnico. Intenta de nuevo en unos minutos.{% else %}{{ mensaje }}{% endif %}</p>
+  {% if conexion and ver_tecnico %}
+  <div class="alert alert-warning text-start mx-auto" style="max-width:640px">
+    <strong>¿Qué revisar?</strong>
+    <ul class="mb-0">
+      <li>Que el laboratorio de AWS Academy esté <em>iniciado</em> (círculo verde) y que copiaste las credenciales nuevas a <code>~/.aws/credentials</code> (caducan cada ~4 h).</li>
+      <li>Que la instancia RDS esté <em>Available</em> y su grupo de seguridad permita el puerto 3306 desde tu IP.</li>
+      <li>Ejecuta <code>python scripts/probar_conexiones.py</code> para un diagnóstico detallado.</li>
+    </ul>
+  </div>
+  {% endif %}
+  <a class="btn btn-primary" href="{{ url_for('tienda.inicio') }}">Ir a la tienda</a>
+</div>
+{% endblock %}

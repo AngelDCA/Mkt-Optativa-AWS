@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{base}}/products"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "product_id": "PROD-00020",
+      "title": "Mouse inalámbrico",
+      "brand": "TechBrand",
+      "category_id": "cat_teclados-y-mouse",
+      "seller_id": 2,
+      "description": "Mouse inalámbrico 2.4 GHz",
+      "variants": [ {"sku": "MOU-PM-001", "price": "299.90", "stock_quantity": 25, "attributes": {"Color": "Negro"}} ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const r = pm.response.json();
+      pm.collectionVariables.set('product_id', r.product_id);
+    language: text/javascript
+order: 4000

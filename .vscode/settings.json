@@ -1,0 +1,10 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+    "python.testing.pytestEnabled": true,
+    "python.testing.pytestArgs": ["tests"],
+    "files.associations": { "*.html": "jinja-html" },
+    "emmet.includeLanguages": {
+        "jinja-html": "html"
+    },
+    "python.terminal.useEnvFile": true
+}

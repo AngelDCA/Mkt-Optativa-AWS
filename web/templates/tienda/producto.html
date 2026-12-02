@@ -1,0 +1,105 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, estrellas, status %}
+{% block title %}{{ p.title }}{% endblock %}
+{% block contenido %}
+<nav class="small mb-2"><a href="{{ url_for('tienda.inicio') }}">Inicio</a>{% for c in ruta %} › <a href="{{ url_for('tienda.inicio', cat=c.category_id) }}">{{ c.name }}</a>{% endfor %}</nav>
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="galeria card p-2">
+      <img id="img-principal" src="{{ img_producto(p, 0) }}" class="img-fluid rounded" alt="{{ p.title }}">
+      <div class="d-flex gap-2 mt-2">
+        {% for v in range(3) %}
+        <img src="{{ img_producto(p, v) }}" class="miniatura rounded border {{ 'activa' if v == 0 }}" data-src="{{ img_producto(p, v) }}" alt="Vista {{ v + 1 }}">
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    {% if p.status != 'ACTIVE' %}<div class="alert alert-secondary py-2">Este producto está dado de baja ({{ p.status|es }}): solo lo ven su vendedor y el administrador.</div>{% endif %}
+    <div class="text-muted">{{ p.brand }}</div>
+    <h1 class="h3">{{ p.title }}</h1>
+    <div class="mb-2">{% if p.review_count %}{{ estrellas(p.average_rating) }} {{ p.average_rating }} · <a href="#resenas">{{ p.review_count }} reseña(s)</a>{% else %}<span class="text-muted small">Sin reseñas todavía</span>{% endif %}</div>
+    <div class="small text-muted mb-3">Vendido por <strong>{{ p.seller_name or '—' }}</strong></div>
+
+    {% set activas = p.variantes | selectattr('status', 'equalto', 'ACTIVE') | list %}
+    {% set sel = (p.variantes | selectattr('variant_id', 'equalto', variante_sel) | first) or (activas | first) %}
+    <div class="display-6 fw-bold mb-1" id="price">{{ sel.price|dinero if sel else '—' }}</div>
+    <div class="small mb-3" id="stock">{% if sel %}{% if sel.stock_quantity > 0 %}<span class="text-success">{{ sel.stock_quantity }} disponibles</span>{% else %}<span class="text-danger">Agotado</span>{% endif %}{% endif %}</div>
+
+    <form method="post" action="{{ url_for('carrito.agregar') }}">
+      {{ csrf() }}
+      <div class="fw-semibold mb-1">Elige la presentación</div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        {% for v in p.variantes if v.status == 'ACTIVE' %}
+        <input type="radio" class="btn-check variante" name="variant_id" id="v{{ loop.index }}" value="{{ v.variant_id }}"
+               data-precio="{{ v.price|dinero }}" data-stock="{{ v.stock_quantity }}" {{ 'checked' if sel and v.variant_id == sel.variant_id }} {{ 'disabled' if v.stock_quantity <= 0 }}>
+        <label class="btn btn-outline-primary btn-sm text-start" for="v{{ loop.index }}">
+          {{ v.attributes|attributes }}<br><span class="small">{{ v.price|dinero }}{% if v.stock_quantity <= 0 %} · agotado{% endif %}</span>
+        </label>
+        {% else %}<span class="text-muted">No hay presentaciones disponibles.</span>
+        {% endfor %}
+      </div>
+      {% if usuario and usuario.role == 'ADMIN' %}
+        <div class="alert alert-info py-2">Como administrador no compras, pero puedes <a href="{{ url_for('admin.producto_editar', product_id=p.product_id) }}">editar este producto</a>.</div>
+      {% elif usuario and usuario.user_id == p.seller_id %}
+        <div class="alert alert-info py-2">Es tu producto. <a href="{{ url_for('vendedor.editar', product_id=p.product_id) }}">Editarlo</a>.</div>
+      {% else %}
+      <div class="d-flex gap-2 align-items-center">
+        <input type="number" class="form-control" name="quantity" value="1" min="1" max="99" style="width:6rem">
+        {% if usuario %}
+          <button class="btn btn-warning flex-grow-1" {{ 'disabled' if not sel or sel.stock_quantity <= 0 }}><i class="bi bi-cart-plus"></i> Agregar al carrito</button>
+          <button class="btn btn-success flex-grow-1" name="comprar_ahora" value="1" {{ 'disabled' if not sel or sel.stock_quantity <= 0 }}><i class="bi bi-lightning"></i> Comprar ahora</button>
+        {% else %}
+          <a class="btn btn-warning flex-grow-1" href="{{ url_for('auth.login', siguiente=request.path) }}">Inicia sesión para comprar</a>
+        {% endif %}
+      </div>
+      {% if ver_tecnico %}<div class="form-text"><i class="bi bi-database-gear"></i> Al agregar al carrito se ejecuta el stored procedure <code>sp_add_to_cart</code> (MySQL · mkt_operations).</div>{% endif %}
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<ul class="nav nav-tabs mt-5" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#t-desc" type="button">Descripción</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-esp" type="button">Especificaciones</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-var" type="button">Presentaciones ({{ p.variantes|length }})</button></li>
+</ul>
+<div class="tab-content border border-top-0 rounded-bottom p-3 mb-4">
+  <div class="tab-pane fade show active" id="t-desc"><p class="mb-0">{{ p.description or 'Sin descripción.' }}</p></div>
+  <div class="tab-pane fade" id="t-esp">
+    <table class="table table-sm table-striped mb-0" style="max-width:640px">
+      {% for k, v in p.specifications.items() %}<tr><th class="w-50">{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+      <tr><th>Categoría</th><td>{{ ruta|map(attribute='name')|join(' › ') }}</td></tr>
+      <tr><th>Marca</th><td>{{ p.brand or '—' }}</td></tr>
+      <tr><th>Publicado</th><td>{{ p.created_at|fecha('%d/%m/%Y') }}</td></tr>
+      <tr><th>ID de producto</th><td><code>{{ p.product_id }}</code></td></tr>
+    </table>
+  </div>
+  <div class="tab-pane fade" id="t-var">
+    <table class="table table-sm mb-0"><thead><tr><th>SKU</th><th>Atributos</th><th class="text-end">Precio</th><th class="text-end">Existencias</th><th>Estatus</th></tr></thead>
+    {% for v in p.variantes %}<tr><td><code>{{ v.sku }}</code></td><td>{{ v.attributes|attributes }}</td><td class="text-end">{{ v.price|dinero }}</td><td class="text-end">{{ v.stock_quantity }}</td><td>{{ status(v.status) }}</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<h2 class="h5" id="resenas"><i class="bi bi-chat-square-quote"></i> Reseñas</h2>
+<div class="row g-4">
+  <div class="col-lg-7">
+    {% for r in resenas.items %}
+      <div class="border-bottom py-2"><div>{{ estrellas(r.rating) }} <strong>{{ r.user_name }}</strong> <span class="text-muted small">{{ r.review_date|fecha('%d/%m/%Y') }}</span></div>
+      <div>{{ r.comment }}</div></div>
+    {% else %}<p class="text-muted">Aún no hay reseñas.</p>{% endfor %}
+    {% if resenas.siguiente %}<a class="btn btn-sm btn-link" href="{{ url_for('tienda.producto', product_id=p.product_id, cursor_resenas=resenas.siguiente) }}#resenas">Ver más reseñas</a>{% endif %}
+  </div>
+  <div class="col-lg-5">
+    {% if elegibilidad.puede %}
+    <form method="post" action="{{ url_for('pedidos.resenar', product_id=p.product_id) }}" class="card card-body">
+      {{ csrf() }}
+      <label class="form-label fw-semibold">Tu calificación</label>
+      <select class="form-select mb-2" name="rating">{% for i in range(5, 0, -1) %}<option value="{{ i }}">{{ '★' * i }}{{ '☆' * (5 - i) }}</option>{% endfor %}</select>
+      <textarea class="form-control mb-2" name="comment" rows="3" maxlength="1000" placeholder="¿Qué te pareció?"></textarea>
+      <button class="btn btn-primary">Publicar reseña</button>
+    </form>
+    {% else %}<div class="alert alert-light border small mb-0"><i class="bi bi-info-circle"></i> {{ elegibilidad.motivo }}</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

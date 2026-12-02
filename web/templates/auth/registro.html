@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}Crear cuenta{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center"><div class="col-md-8 col-lg-6">
+<div class="card shadow-sm"><div class="card-body p-4">
+  <h1 class="h4 mb-3"><i class="bi bi-person-plus"></i> Crear cuenta</h1>
+  <form method="post" class="row g-3">
+    {{ csrf() }}
+    <div class="col-sm-6"><label class="form-label">Nombre</label><input class="form-control" name="name" value="{{ datos.name }}" required></div>
+    <div class="col-sm-6"><label class="form-label">Apellido</label><input class="form-control" name="last_name" value="{{ datos.last_name }}" required></div>
+    <div class="col-sm-7"><label class="form-label">Correo</label><input class="form-control" type="email" name="email" value="{{ datos.email }}" required></div>
+    <div class="col-sm-5"><label class="form-label">Teléfono <span class="text-muted">(opcional)</span></label><input class="form-control" name="phone" value="{{ datos.phone }}"></div>
+    <div class="col-sm-6"><label class="form-label">Contraseña</label><input class="form-control" type="password" name="password" minlength="8" required>
+      <div class="form-text">Mínimo 8 caracteres, con letras y números.</div></div>
+    <div class="col-sm-6"><label class="form-label">Repite la contraseña</label><input class="form-control" type="password" name="password2" required></div>
+    <div class="col-12"><label class="form-label">Quiero…</label>
+      <div class="d-flex gap-3">
+        <label class="form-check"><input class="form-check-input" type="radio" name="role" value="BUYER" {{ 'checked' if datos.role != 'SELLER' }}> Comprar</label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="role" value="SELLER" {{ 'checked' if datos.role == 'SELLER' }}> Vender (y comprar)</label>
+      </div></div>
+    <div class="col-12"><button class="btn btn-primary w-100">Crear cuenta</button></div>
+  </form>
+  <p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-lock"></i> Tu contraseña se guarda cifrada; nunca en texto plano.{% if ver_tecnico %} (bcrypt, tabla <code>users</code> de la base <code>mkt_users</code>){% endif %}</p>
+</div></div></div></div>
+{% endblock %}

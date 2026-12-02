@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: 0fd9219a-2797-4726-84b5-e37113add58b
+
+localResources:
+  collections: []
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/Marketplace UTEZ — API Gateway + Lambda Copy: 0d13ab5a-8a93-4756-a9d4-4448c4098901
+    ../postman/collections/Marketplace UTEZ — API Gateway + Lambda: 65997881-dd88-440c-86e9-f28e7bd0f715

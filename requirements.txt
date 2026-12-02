@@ -1,0 +1,15 @@
+# Marketplace Flask — Python 3.11 o superior (probado en 3.12 y 3.13)
+#   python -m venv .venv
+#   .venv\Scripts\activate          (Windows)   |   source .venv/bin/activate   (macOS / Linux)
+#   pip install -r requirements.txt
+Flask>=3.0,<4
+Flask-WTF>=1.2          # protección CSRF de los formularios
+boto3>=1.34             # AWS: DynamoDB y Lambda
+SQLAlchemy>=2.0         # MySQL (solo SQLAlchemy Core)
+PyMySQL>=1.1            # controlador de MySQL en Python puro
+cryptography>=42        # PyMySQL lo necesita para MySQL 8 (caching_sha2_password)
+bcrypt>=4.1             # contraseñas
+python-dotenv>=1.0      # lee el archivo .env
+requests>=2.31          # verificación del API Gateway en «Arquitectura»
+tzdata>=2024.1          # zona horaria America/Mexico_City en Windows
+gunicorn>=22 ; sys_platform != "win32"   # servidor de producción (EC2)

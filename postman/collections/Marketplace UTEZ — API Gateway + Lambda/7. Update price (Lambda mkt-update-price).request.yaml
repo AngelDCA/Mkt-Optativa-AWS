@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{base}}/variants/{{variant_id}}/price"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "price": "249.90"
+    }
+order: 7000

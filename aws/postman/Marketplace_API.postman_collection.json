@@ -1,0 +1,27 @@
+{
+  "info": {
+    "name": "Marketplace UTEZ — API Gateway + Lambda",
+    "description": "CRUD de productos (Lambda mkt-products-api) y actualización de precio (Lambda mkt-update-price). Cambia la variable {{base}} por la Invoke URL de tu API Gateway (sin / al final).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base", "value": "https://w1dkwcgjpe.execute-api.us-east-1.amazonaws.com"},
+    {"key": "product_id", "value": "PROD-00020"},
+    {"key": "variant_id", "value": ""}
+  ],
+  "item": [
+    {"name": "1. List products (paginado)", "request": {"method": "GET", "url": {"raw": "{{base}}/products?limit=5", "host": ["{{base}}"], "path": ["products"], "query": [{"key": "limit", "value": "5"}]}}},
+    {"name": "2. Search by title prefix", "request": {"method": "GET", "url": {"raw": "{{base}}/products?q=laptop", "host": ["{{base}}"], "path": ["products"], "query": [{"key": "q", "value": "laptop"}]}}},
+    {"name": "3. Products by category", "request": {"method": "GET", "url": {"raw": "{{base}}/products?category=cat_laptops&limit=5", "host": ["{{base}}"], "path": ["products"], "query": [{"key": "category", "value": "cat_laptops"}, {"key": "limit", "value": "5"}]}}},
+    {"name": "4. CREATE — add product", "event": [{"listen": "test", "script": {"exec": ["const r = pm.response.json();", "pm.collectionVariables.set('product_id', r.product_id);"]}}],
+     "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": {"raw": "{{base}}/products", "host": ["{{base}}"], "path": ["products"]},
+       "body": {"mode": "raw", "raw": "{\n  \"product_id\": \"PROD-00020\",\n  \"title\": \"Mouse inalámbrico\",\n  \"brand\": \"TechBrand\",\n  \"category_id\": \"cat_teclados-y-mouse\",\n  \"seller_id\": 2,\n  \"description\": \"Mouse inalámbrico 2.4 GHz\",\n  \"variants\": [ {\"sku\": \"MOU-PM-001\", \"price\": \"299.90\", \"stock_quantity\": 25, \"attributes\": {\"Color\": \"Negro\"}} ]\n}"}}},
+    {"name": "5. READ — get product", "event": [{"listen": "test", "script": {"exec": ["const r = pm.response.json();", "if (r.variants && r.variants.length) pm.collectionVariables.set('variant_id', r.variants[0].variant_id);"]}}],
+     "request": {"method": "GET", "url": {"raw": "{{base}}/products/{{product_id}}", "host": ["{{base}}"], "path": ["products", "{{product_id}}"]}}},
+    {"name": "6. UPDATE — modify product", "request": {"method": "PUT", "header": [{"key": "Content-Type", "value": "application/json"}], "url": {"raw": "{{base}}/products/{{product_id}}", "host": ["{{base}}"], "path": ["products", "{{product_id}}"]},
+       "body": {"mode": "raw", "raw": "{\n  \"title\": \"maucito\",\n  \"brand\": \"GamerBrand\"\n}"}}},
+    {"name": "7. Update price (Lambda mkt-update-price)", "request": {"method": "PUT", "header": [{"key": "Content-Type", "value": "application/json"}], "url": {"raw": "{{base}}/variants/{{variant_id}}/price", "host": ["{{base}}"], "path": ["variants", "{{variant_id}}", "price"]},
+       "body": {"mode": "raw", "raw": "{\n  \"price\": \"249.90\"\n}"}}},
+    {"name": "8. DELETE — remove product", "request": {"method": "DELETE", "url": {"raw": "{{base}}/products/{{product_id}}", "host": ["{{base}}"], "path": ["products", "{{product_id}}"]}}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+    "recommendations": [
+        "ms-python.python",
+        "ms-python.debugpy",
+        "samuelcolvin.jinjahtml",
+        "cweijan.vscode-mysql-client2",
+        "amazonwebservices.aws-toolkit-vscode"
+    ]
+}

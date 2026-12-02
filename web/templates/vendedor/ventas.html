@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, status, siguiente %}
+{% block title %}Mis ventas{% endblock %}
+{% block contenido %}
+<h1 class="h4 mb-3"><i class="bi bi-graph-up"></i> Mis ventas</h1>
+<div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>Pedido</th><th>Fecha</th><th>Producto</th><th class="text-end">Cant.</th><th class="text-end">Subtotal</th><th>Estatus</th><th></th></tr></thead>
+  {% for l in pagina.items %}
+  <tr><td><a href="{{ url_for('pedidos.detalle', order_id=l.order_id) }}">#{{ l.order_id }}</a></td><td class="small">{{ l.order_date|fecha }}</td>
+    <td>{{ l.title }}<div class="small text-muted">{{ l.attributes|attributes }}</div></td><td class="text-end">{{ l.quantity }}</td><td class="text-end">{{ l.subtotal|dinero }}</td>
+    <td>{{ status(l.order_status) }}</td>
+    <td>{% if l.order_status == 'PAID' %}<form method="post" action="{{ url_for('pedidos.cambiar_estatus', order_id=l.order_id) }}">{{ csrf() }}
+      <input type="hidden" name="status" value="SHIPPED"><input type="hidden" name="volver" value="{{ url_for('vendedor.ventas') }}"><button class="btn btn-sm btn-primary">Marcar enviado</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="text-muted">Aún no tienes ventas.</td></tr>{% endfor %}
+</table></div>
+{{ siguiente(pagina.siguiente, 'vendedor.ventas') }}
+{% endblock %}

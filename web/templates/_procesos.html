@@ -1,0 +1,29 @@
+{# Leyenda de procesos de servidor (stored procedures / Lambda) ejecutados en esta acción #}
+{% set procesos = procesos_de_la_peticion() %}
+{% if procesos and ver_tecnico %}
+<div class="card border-primary mt-4 procesos" id="procesos">
+  <div class="card-header bg-primary-subtle fw-semibold"><i class="bi bi-database-gear"></i> Procesos de servidor ejecutados en esta acción</div>
+  <ul class="list-group list-group-flush">
+  {% for p in procesos %}
+    <li class="list-group-item">
+      {% if p.tipo == 'SP' %}
+        <i class="bi bi-database-fill-gear text-primary"></i>
+        Este proceso se ejecutó a través de nuestro <strong>stored procedure <code>{{ p.name }}</code></strong>
+        {% if p.base %}(base <code>{{ p.base }}</code>){% endif %}.
+      {% elif p.tipo == 'LAMBDA' %}
+        <i class="bi bi-lightning-charge-fill text-warning"></i>
+        Este proceso se ejecutó a través de nuestra <strong>función AWS Lambda <code>{{ p.name }}</code></strong> ({{ p.base }}).
+      {% else %}
+        <i class="bi bi-cpu text-secondary"></i> Proceso <code>{{ p.name }}</code> ({{ p.base }}).
+      {% endif %}
+      <span class="text-muted">{{ p.description }}</span>
+      {% if p.simulado %}
+        <span class="badge bg-warning-subtle text-warning-emphasis border">
+          {% if p.tipo == 'SP' %}modo demo: lógica equivalente en Python; en AWS se ejecuta el SP en MySQL
+          {% else %}sin Lambda configurada (MKT_LAMBDA_PRECIOS): se ejecutó localmente{% endif %}</span>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}
